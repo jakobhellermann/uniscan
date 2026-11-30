@@ -3929,7 +3929,7 @@ checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
 
 [[package]]
 name = "uniscan"
-version = "1.1.0"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "mimalloc",
@@ -3943,7 +3943,7 @@ dependencies = [
 
 [[package]]
 name = "uniscan-ui"
-version = "1.1.0"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "masonry",
