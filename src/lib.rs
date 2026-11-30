@@ -11,7 +11,7 @@ use rabex_env::handle::{ObjectRefHandle, SerializedFileHandle};
 use rabex_env::resolver::{EnvResolver as _, GameFiles};
 use rabex_env::unity::types::{MonoBehaviour, MonoScript};
 use rabex_env::utils::par_fold_reduce;
-use rabex_jq::{Enrich, QueryRunner, SceneIndex, enrich};
+use rabex_jq::{QueryCtx, QueryRunner};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -26,7 +26,6 @@ static ITER_NS: AtomicU64 = AtomicU64::new(0);
 pub struct UniScan {
     pub cancel: Arc<AtomicBool>,
     pub env: Arc<Environment>,
-    pub scenes: SceneIndex,
     pub query: QueryRunner,
 }
 
@@ -93,13 +92,10 @@ impl UniScan {
 
         let env = Arc::new(env);
 
-        let scenes = SceneIndex::build(&env)?;
-
         let query = QueryRunner::new(query)?;
 
         Ok(UniScan {
             env,
-            scenes,
             query,
             cancel: Arc::new(AtomicBool::new(false)),
         })
@@ -134,6 +130,8 @@ impl UniScan {
 
         let file_progress = AtomicUsize::new(0);
         let len = files.len();
+
+        let ctx = QueryCtx::new(&self.env)?;
 
         self.cancel.store(false, Ordering::Relaxed);
         let items = par_fold_reduce::<Vec<_>, _>(files, |acc, path| {
@@ -171,17 +169,9 @@ impl UniScan {
                         return Ok(());
                     }
                 };
-                enrich(
-                    &mut data,
-                    &path_str,
-                    file,
-                    Enrich {
-                        scenes: Some(&self.scenes),
-                        script: Some(script),
-                    },
-                )?;
+                ctx.enrich(&mut data, &path_str, mb.path_id(), file, Some(script))?;
 
-                let query_result = self.query.exec(&self.env, data)?;
+                let query_result = self.query.exec(&ctx, data)?;
                 query_count.fetch_add(query_result.len(), Ordering::SeqCst);
 
                 for value in query_result {

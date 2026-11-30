@@ -1049,7 +1049,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -2894,9 +2894,9 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "rabex"
-version = "0.3.2"
+version = "0.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "62451f4bd34edb4af563ba750299a6d783fb855c1078108b8ce1d8d7b60fbd19"
+checksum = "32e2453309aa9b71f00fc3ae83322e33dd325c403e0cb97de2b36800d5a7ef22"
 dependencies = [
  "bitflags 2.13.2",
  "byteorder",
@@ -2913,7 +2913,7 @@ dependencies = [
 [[package]]
 name = "rabex-env"
 version = "0.1.0"
-source = "git+https://github.com/jakobhellermann/rabex-env#9b3a19b535001bd204e9e81ff97d877abd568e8a"
+source = "git+https://github.com/jakobhellermann/rabex-env#9ed0215136d6043546a6c6542051c10c860fc8a5"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -2937,7 +2937,7 @@ dependencies = [
 [[package]]
 name = "rabex-jq"
 version = "0.1.0"
-source = "git+https://github.com/jakobhellermann/rabex-env#9b3a19b535001bd204e9e81ff97d877abd568e8a"
+source = "git+https://github.com/jakobhellermann/rabex-env#9ed0215136d6043546a6c6542051c10c860fc8a5"
 dependencies = [
  "anyhow",
  "jaq-core",
@@ -3137,7 +3137,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -3573,7 +3573,7 @@ dependencies = [
  "getrandom",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -4455,7 +4455,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

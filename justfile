@@ -1,17 +1,15 @@
 # SILKSONG_PATH := "C:/Program Files (x86)/Steam/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong_Data"
-SILKSONG_PATH := "/home/jakob/.local/share/Steam/steamapps/common/Hollow Knight Silksong"
+SILKSONG_PATH := env("HOME") + "/.local/share/Steam/steamapps/common/Hollow Knight Silksong"
 
 enemies:
     cargo run -r -p uniscan --bin uniscan -- "{{SILKSONG_PATH}}" HealthManager '{ \
-        file: ._file, \
+        file: (.m_GameObject | .scene // .bundle // .file), \
+        path_id: .m_GameObject.path_id, \
         path: go|path, \
-        fsm: [go | fsm .fsm.name], \
-        enemySize, enemyType, hp, \
-        journal: go|components("MonoBehaviour") | select(script_name | startswith("EnemyDeathEffects")) | .journalRecord | maybe(deref .m_Name) \
     }' > out/enemies.json
 
 fsms:
-    cargo run -r -p uniscan -- "{{SILKSONG_PATH}}" HealthManager '{_file, name: go|path, fsms: [go|scripts("PlayMakerFSM") .fsm.name ] }' > out/fsms.json
+    cargo run -r -p uniscan -- "{{SILKSONG_PATH}}" HealthManager '{file: (._self.bundle // ._self.file), name: go|path, fsms: [go|scripts("PlayMakerFSM") .fsm.name ] }' > out/fsms.json
 
 by-journal:
     cat ./out/enemies.json | jq -s 'reduce (.[]|select(.journal!=null)) as $item ({}; .[$item.journal] += [$item]) | map_values(sort_by(.path) | first | { file, path })' > out/by-journal.json
