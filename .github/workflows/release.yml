@@ -84,21 +84,24 @@ jobs:
             cp "target/release/uniscan${ext}" "out/${base}${ext}"
           fi
           dirs=()
-          for d in ui/dist ui/packaging/wix/bin; do [ -d "$d" ] && dirs+=("$d"); done
+          for d in ui/dist ui/packaging/wix/bin; do
+            if [ -d "$d" ]; then dirs+=("$d"); fi
+          done
           if [ ${#dirs[@]} -eq 0 ]; then
             echo "neither ui/dist nor ui/packaging/wix/bin exists"
             exit 1
           fi
-          mapfile -t installers < <(find "${dirs[@]}" \
+          found=0
+          while IFS= read -r f; do
+            cp "$f" "out/${base}.${f##*.}"
+            found=1
+          done < <(find "${dirs[@]}" \
             \( -name '*.msi' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.deb' \))
-          if [ ${#installers[@]} -eq 0 ]; then
+          if [ "$found" -eq 0 ]; then
             echo "no installer found; searching:"
             find ui target -maxdepth 4 \( -name '*.msi' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.deb' \)
             exit 1
           fi
-          for f in "${installers[@]}"; do
-            cp "$f" "out/${base}.${f##*.}"
-          done
           ls -la out/
       - uses: actions/upload-artifact@v7
         with:
