@@ -30,6 +30,10 @@ steamlocate = "2.1"
 workspace = true
 
 [package.metadata.packager]
-product_name = "Uniscan"
+product-name = "Uniscan"
+identifier = "io.github.jakobhellermann.uniscan"
+authors = ["Jakob Hellermann <jakob.hellermann@protonmail.com>"]
 category = "DeveloperTool"
 icons = ["32x32.png"]
+out-dir = "dist"
+before-packaging-command = "cargo build --release -p uniscan-ui"

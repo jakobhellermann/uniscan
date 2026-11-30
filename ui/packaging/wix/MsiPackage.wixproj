@@ -1,5 +1,6 @@
 <Project Sdk="WixToolset.Sdk/4.0.5">
     <PropertyGroup>
         <OutputName>Uniscan</OutputName>
+        <DefineConstants>ProductVersion=$(ProductVersion)</DefineConstants>
     </PropertyGroup>
 </Project>

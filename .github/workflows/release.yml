@@ -1,0 +1,124 @@
+name: Release
+
+# Cargo.toml version bump triggers release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  info:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      is-new: ${{ steps.check.outputs.is-new }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read version from Cargo.toml
+        id: version
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "uniscan-ui") | .version')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "uniscan version: $version"
+      - name: Check whether the tag already exists
+        id: check
+        run: |
+          if git ls-remote --exit-code --tags origin \
+               "refs/tags/v${{ steps.version.outputs.version }}" >/dev/null 2>&1; then
+            echo "is-new=false" >> "$GITHUB_OUTPUT"
+            echo "tag v${{ steps.version.outputs.version }} exists → nothing to release"
+          else
+            echo "is-new=true" >> "$GITHUB_OUTPUT"
+            echo "tag v${{ steps.version.outputs.version }} is new → releasing"
+          fi
+
+  build:
+    needs: info
+    if: needs.info.outputs.is-new == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 22.04 for an old glibc, so the binaries run on older distros too.
+          - { os: ubuntu-22.04, name: linux-x64, formats: "appimage,deb" }
+          - { os: macos-latest, name: macos-arm64, formats: dmg }
+          - { os: windows-latest, name: windows-x64 }
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.info.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      # libfuse2 is for the AppImage tooling.
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfuse2 file
+
+      # cargo-packager's WiX template is a dialog wizard, so the MSI comes from
+      # ui/packaging/wix instead; its Package.wxs takes the built uniscan.exe.
+      - if: runner.os != 'Windows'
+        run: |
+          cargo install cargo-packager --locked
+          cargo packager -p uniscan-ui --release --formats ${{ matrix.formats }}
+      - if: runner.os == 'Windows'
+        run: |
+          cargo build --release -p uniscan-ui
+          dotnet build ui/packaging/wix/MsiPackage.wixproj -c Release -p:ProductVersion=${{ env.VERSION }}
+
+      # normalize to uniscan-<version>-<os>-<arch>.<ext>.
+      - name: Collect and rename artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="uniscan-${VERSION}-${{ matrix.name }}"
+          mkdir -p out
+          if [ "${{ runner.os }}" != "macOS" ]; then
+            ext=""; [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
+            cp "target/release/uniscan${ext}" "out/${base}${ext}"
+          fi
+          dirs=()
+          for d in ui/dist ui/packaging/wix/bin; do [ -d "$d" ] && dirs+=("$d"); done
+          if [ ${#dirs[@]} -eq 0 ]; then
+            echo "neither ui/dist nor ui/packaging/wix/bin exists"
+            exit 1
+          fi
+          mapfile -t installers < <(find "${dirs[@]}" \
+            \( -name '*.msi' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.deb' \))
+          if [ ${#installers[@]} -eq 0 ]; then
+            echo "no installer found; searching:"
+            find ui target -maxdepth 4 \( -name '*.msi' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.deb' \)
+            exit 1
+          fi
+          for f in "${installers[@]}"; do
+            cp "$f" "out/${base}.${f##*.}"
+          done
+          ls -la out/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          if-no-files-found: error
+          path: out/*
+
+  publish:
+    needs: [info, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to create the tag + release
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ needs.info.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          files: artifacts/*
