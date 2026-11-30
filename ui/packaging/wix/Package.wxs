@@ -35,11 +35,6 @@
                     </Shortcut>
                 </File>
             </Component>
-            <Component>
-                <File
-                    Source="../../../target/release/TypeTreeGeneratorAPI.dll"
-                />
-            </Component>
         </ComponentGroup>
 
     </Package>
