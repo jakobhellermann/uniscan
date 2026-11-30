@@ -12,14 +12,7 @@ rayon = "1.12"
 tracing = { version = "0.1", features = ["release_max_level_info"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 rabex-env.workspace = true
-
-jaq-core = "3.1"
-jaq-json = { version = "2.0", default-features = false, features = ["std", "serde", "sync"] }
-jaq-std = "3.0"
-
-[dev-dependencies]
-rabex-env-testkit = { path = "../rabex-env/crates/rabex-env-testkit" }
-tempfile = "3.27"
+rabex-jq = { git = "https://github.com/jakobhellermann/rabex-env", version = "0.1.0" }
 
 [lints]
 workspace = true

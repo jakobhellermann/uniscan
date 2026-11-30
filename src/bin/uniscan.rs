@@ -3,7 +3,7 @@ use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use std::path::Path;
 use std::time::Instant;
 use std::usize;
-use uniscan::{ScriptFilter, UniScan};
+use uniscan::{ScriptFilter, UniScan, jaq_json};
 
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;

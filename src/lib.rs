@@ -1,24 +1,17 @@
-use std::fmt::Write;
-pub mod qualify_pptr;
-pub mod query;
-
 // Re-exported so downstream crates (e.g. the UI) name the exact same `Val` type,
 // including the `sync` feature selection.
-pub use jaq_json;
-
-use query::QueryRunner;
+pub use rabex_jq::jaq_json;
 
 use anyhow::{Context, Result};
-use jaq_json::Rc;
 use rabex::tpk::TpkTypeTreeBlob;
-use rabex::typetree::TypeTreeProvider;
 use rabex::typetree::typetree_cache::sync::TypeTreeCache;
 use rabex_env::Environment;
 use rabex_env::addressables::ArchivePath;
 use rabex_env::handle::{ObjectRefHandle, SerializedFileHandle};
-use rabex_env::resolver::{EnvResolver, GameFiles};
+use rabex_env::resolver::{EnvResolver as _, GameFiles};
 use rabex_env::unity::types::{MonoBehaviour, MonoScript};
 use rabex_env::utils::par_fold_reduce;
+use rabex_jq::{Enrich, QueryRunner, SceneIndex, enrich};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -33,7 +26,7 @@ static ITER_NS: AtomicU64 = AtomicU64::new(0);
 pub struct UniScan {
     pub cancel: Arc<AtomicBool>,
     pub env: Arc<Environment>,
-    pub scene_names: Vec<String>,
+    pub scenes: SceneIndex,
     pub query: QueryRunner,
 }
 
@@ -100,17 +93,13 @@ impl UniScan {
 
         let env = Arc::new(env);
 
-        let build_settings = env.build_settings()?;
-        let scene_names = build_settings
-            .scene_names()
-            .map(ToOwned::to_owned)
-            .collect();
+        let scenes = SceneIndex::build(&env)?;
 
         let query = QueryRunner::new(query)?;
 
         Ok(UniScan {
             env,
-            scene_names,
+            scenes,
             query,
             cancel: Arc::new(AtomicBool::new(false)),
         })
@@ -182,7 +171,15 @@ impl UniScan {
                         return Ok(());
                     }
                 };
-                self.enrich_object(&path_str, file, script, &mut data)?;
+                enrich(
+                    &mut data,
+                    &path_str,
+                    file,
+                    Enrich {
+                        scenes: Some(&self.scenes),
+                        script: Some(script),
+                    },
+                )?;
 
                 let query_result = self.query.exec(&self.env, data)?;
                 query_count.fetch_add(query_result.len(), Ordering::SeqCst);
@@ -241,72 +238,6 @@ impl UniScan {
 
         Ok(())
     }
-
-    fn enrich_object(
-        &self,
-        path_str: &str,
-        file: &SerializedFileHandle<'_>,
-        script: &MonoScript,
-        data: &mut jaq_json::Val,
-    ) -> Result<(), anyhow::Error> {
-        qualify_pptr::qualify_pptrs(path_str, file, data)?;
-        enrich_object(data, path_str, file, Some(script), Some(&self.scene_names))?;
-        Ok(())
-    }
-}
-
-pub(crate) fn enrich_object<R: EnvResolver, P: TypeTreeProvider>(
-    data: &mut jaq_json::Val,
-    path_str: &str,
-    file: &SerializedFileHandle<'_, R, P>,
-    script: Option<&MonoScript>,
-    scene_names: Option<&[String]>,
-) -> Result<(), anyhow::Error> {
-    qualify_pptr::qualify_pptrs(path_str, file, data)?;
-
-    let mut data_obj = match std::mem::take(data) {
-        jaq_json::Val::Obj(obj) => Rc::into_inner(obj).expect("references hanging around"),
-        _ => unreachable!(),
-    };
-    data_obj.insert("_file".to_string().into(), path_str.to_owned().into());
-
-    if let Some(script) = script {
-        data_obj.insert(
-            "_type".to_string().into(),
-            script.full_name().into_owned().into(),
-        );
-        data_obj.insert(
-            "_asm".to_string().into(),
-            script.assembly_name().into_owned().into(),
-        );
-    }
-
-    if let Some(cab) = ArchivePath::try_parse(Path::new(path_str))? {
-        if let Ok(Some(aa)) = file.env.addressables() {
-            let bundle = aa.cab_to_bundle.get(cab.bundle).unwrap();
-
-            let mut formatted = format_path(bundle);
-            if cab.bundle != cab.file {
-                let _ = write!(&mut formatted, " ({})", cab.file);
-            }
-
-            data_obj.insert("_file".to_string().into(), formatted.into());
-        }
-    } else {
-        data_obj.insert("_file".to_string().into(), path_str.to_owned().into());
-    }
-
-    if let Some(scene_names) = scene_names
-        && let Some(scene_index) = path_str
-            .strip_prefix("level")
-            .and_then(|x| x.parse::<usize>().ok())
-    {
-        let scene_name = &scene_names[scene_index];
-        data_obj.insert("_scene".to_string().into(), scene_name.clone().into());
-    }
-
-    *data = jaq_json::Val::obj(data_obj);
-    Ok(())
 }
 
 fn format_path(path: &Path) -> String {
