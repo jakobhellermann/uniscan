@@ -1,6 +1,6 @@
 use anyhow::{Context as _, Result, anyhow};
 use core::marker::PhantomData;
-use jaq_core::{Cv, DataT, Filter, Lut, Vars, ValXs, data, load, unwrap_valr};
+use jaq_core::{Cv, DataT, Filter, Lut, ValXs, Vars, data, load, unwrap_valr};
 use jaq_json::Val;
 use jaq_std::input::{self, Inputs};
 use rabex::objects::PPtr;
@@ -237,13 +237,19 @@ mod tests {
 
     #[test]
     fn nonnull_drops_nulls_from_the_stream() {
-        assert_eq!(run(".[] | nonnull", "[1, null, 2]"), vec![val("1"), val("2")]);
+        assert_eq!(
+            run(".[] | nonnull", "[1, null, 2]"),
+            vec![val("1"), val("2")]
+        );
     }
 
     #[test]
     fn filterkeys_keeps_only_matching_keys() {
         assert_eq!(
-            run("filterkeys(\"m_\")", r#"{"m_Name": "a", "tag": "b", "m_Enabled": 1}"#),
+            run(
+                "filterkeys(\"m_\")",
+                r#"{"m_Name": "a", "tag": "b", "m_Enabled": 1}"#
+            ),
             vec![val(r#"{"m_Name": "a", "m_Enabled": 1}"#)],
         );
     }
@@ -292,7 +298,10 @@ mod tests {
         let env = Environment::new(game_files, tpk);
 
         let runner = QueryRunner::new("deref | .m_Name").unwrap();
-        let pptr = val(&format!(r#"{{ "file": "level0", "path_id": {} }}"#, go_ids[0]));
+        let pptr = val(&format!(
+            r#"{{ "file": "level0", "path_id": {} }}"#,
+            go_ids[0]
+        ));
         let out = runner.exec(&env, pptr).unwrap();
         assert_eq!(out, vec![val(r#""Player""#)]);
     }

@@ -9,16 +9,16 @@ pub use jaq_json;
 use query::QueryRunner;
 
 use anyhow::{Context, Result};
+use jaq_json::Rc;
 use rabex::tpk::TpkTypeTreeBlob;
+use rabex::typetree::TypeTreeProvider;
 use rabex::typetree::typetree_cache::sync::TypeTreeCache;
 use rabex_env::Environment;
 use rabex_env::addressables::ArchivePath;
 use rabex_env::handle::{ObjectRefHandle, SerializedFileHandle};
-use rabex::typetree::TypeTreeProvider;
 use rabex_env::resolver::{EnvResolver, GameFiles};
 use rabex_env::unity::types::{MonoBehaviour, MonoScript};
 use rabex_env::utils::par_fold_reduce;
-use jaq_json::Rc;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
