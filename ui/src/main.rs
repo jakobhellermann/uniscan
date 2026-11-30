@@ -21,8 +21,8 @@ use xilem::core::{NoElement, ViewSequence, fork};
 use xilem::style::{Background, BorderColor, BorderWidth, CornerRadius, Padding, Style};
 use xilem::tokio::sync::mpsc::UnboundedSender;
 use xilem::view::{
-    CrossAxisAlignment, FlexExt, MainAxisAlignment, button, flex_col, flex_row, label, portal,
-    prose, sized_box, text_input, virtual_scroll, worker, worker_raw,
+    CrossAxisAlignment, FlexExt, MainAxisAlignment, flex_col, flex_row, label, portal, prose,
+    sized_box, text_button, text_input, virtual_scroll, worker, worker_raw,
 };
 use xilem::{Color, EventLoop, ViewCtx, WidgetView, WindowOptions, Xilem};
 
@@ -273,7 +273,7 @@ impl App {
                     .map(|(i, game)| {
                         flex_row((
                             sized_box(
-                                button("Open", move |state: &mut App| {
+                                text_button("Open", move |state: &mut App| {
                                     state.go_to_main(SelectedGame::Steam(i))
                                 })
                                 .padding(4.),
@@ -291,7 +291,7 @@ impl App {
                         self.gameselect.custom_selection.as_ref().map(|game| {
                             flex_row((
                                 sized_box(
-                                    button("Open", move |state: &mut App| {
+                                    text_button("Open", move |state: &mut App| {
                                         state.go_to_main(SelectedGame::Custom)
                                     })
                                     .padding(4.),
@@ -299,7 +299,7 @@ impl App {
                                 label(game.name.as_str()),
                             ))
                         }),
-                        button("Open another", App::gameselect_open_custom).padding(4.),
+                        text_button("Open another", App::gameselect_open_custom).padding(4.),
                     ))
                     .cross_axis_alignment(CrossAxisAlignment::Start),
                 )
@@ -370,7 +370,7 @@ impl App {
             }),
             sized_box(content).expand_height().flex(1.0),
             flex_row((
-                sized_box(button("Back", App::go_to_gameselect)),
+                sized_box(text_button("Back", App::go_to_gameselect)),
                 flex_row((self
                     .progress
                     .unfinished()
@@ -389,11 +389,11 @@ impl App {
                         },
                     ))
                     .width(Length::px(60.)),
-                    button("Open as JSON", |app: &mut App| app.error = app.export())
+                    text_button("Open as JSON", |app: &mut App| app.error = app.export())
                         .disabled(!can_export)
                         .background_color(BUTTON_COLOR)
                         .disabled_background(Background::Color(BUTTON_DISABLED_COLOR)),
-                    button("Save to file", |app: &mut App| app.error = app.save())
+                    text_button("Save to file", |app: &mut App| app.error = app.save())
                         .disabled(!can_export)
                         .background_color(BUTTON_COLOR)
                         .disabled_background(Background::Color(BUTTON_DISABLED_COLOR)),

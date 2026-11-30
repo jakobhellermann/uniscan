@@ -10,9 +10,9 @@ name = "uniscan"
 path = "src/main.rs"
 
 [dependencies]
-masonry = { git = "https://github.com/linebender/xilem", rev = "e658482" }
-masonry_winit = { git = "https://github.com/linebender/xilem", rev = "e658482" }
-xilem = { git = "https://github.com/linebender/xilem", rev = "e658482" }
+masonry = "0.4"
+masonry_winit = "0.4"
+xilem = "0.4"
 
 rabex-env.workspace = true
 rabex.workspace = true
@@ -22,9 +22,9 @@ anyhow = "1.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 mimalloc = "0.1"
-opener = "0.8"
-rfd = { version = "0.17", default-features = false, features = ["xdg-portal"] }
-steamlocate = "2.0"
+opener = "0.9"
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
+steamlocate = "2.1"
 
 [lints]
 workspace = true

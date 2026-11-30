@@ -8,14 +8,14 @@ license.workspace = true
 mimalloc = "0.1"
 anyhow = "1.0"
 rabex.workspace = true
-rayon = "1.11"
+rayon = "1.12"
 tracing = { version = "0.1", features = ["release_max_level_info"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 rabex-env.workspace = true
 
 jaq-core = "3.1"
 jaq-json = { version = "2.0", default-features = false, features = ["std", "serde", "sync"] }
-jaq-std = { version = "3.0", default-features = false, features = ["std", "math"] }
+jaq-std = "3.0"
 
 [dev-dependencies]
 rabex-env-testkit = { path = "../rabex-env/crates/rabex-env-testkit" }
@@ -33,7 +33,7 @@ default-members = ["ui"]
 
 [workspace.dependencies]
 rabex-env = { git = "https://github.com/jakobhellermann/rabex-env", features = ["tracing-instrument"] }
-rabex = { version = "0.2", default-features = false, features = [
+rabex = { version = "0.3", default-features = false, features = [
   "embed-tpk",
   # "serde_path_to_error", nicer errors for debugging, at a 2x speed cost
 ] }
@@ -47,8 +47,3 @@ lto = "thin"
 
 [profile.dev.package."*"]
 opt-level = 2
-
-# Until https://github.com/nickbclifford/dotnetdll/pull/6 is merged: the upstream
-# `#[tracing::instrument]` captures every arg by Debug, which floods when tracing is enabled.
-[patch.crates-io]
-dotnetdll = { git = "https://github.com/jakobhellermann/dotnetdll", branch = "instrument-skip" }
