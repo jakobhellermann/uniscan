@@ -2,7 +2,6 @@ use anyhow::{Context, Result};
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use std::path::Path;
 use std::time::Instant;
-use std::usize;
 use uniscan::{ScriptFilter, UniScan, jaq_json};
 
 #[global_allocator]
